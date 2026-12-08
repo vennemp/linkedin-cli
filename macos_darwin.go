@@ -9,6 +9,7 @@ package main
 #include <stdlib.h>
 
 int approve_linkedin_post(const char *name, const char *author, const char *visibility, const char *body);
+int copy_linkedin_article(const char *text, const char *html);
 int write_linkedin_credential(const char *account, const void *data, size_t length);
 int read_linkedin_credential(const char *account, void **data_out, size_t *length_out);
 int delete_linkedin_credential(const char *account);
@@ -27,6 +28,17 @@ const nativeSupported = true
 func init() {
 	// AppKit requires that the preview run on the process's main OS thread.
 	runtime.LockOSThread()
+}
+
+func copyArticleClipboard(text, html string) error {
+	plainText := C.CString(text)
+	defer C.free(unsafe.Pointer(plainText))
+	formatted := C.CString(html)
+	defer C.free(unsafe.Pointer(formatted))
+	if C.copy_linkedin_article(plainText, formatted) == 0 {
+		return errors.New("could not write article content to the macOS clipboard")
+	}
+	return nil
 }
 
 func approvePost(p postPreview) error {

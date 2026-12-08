@@ -4,6 +4,26 @@
 #import <LocalAuthentication/LocalAuthentication.h>
 #import <Security/Security.h>
 
+int copy_linkedin_article(const char *text, const char *html) {
+    @autoreleasepool {
+        NSString *plainText = [NSString stringWithUTF8String:text];
+        NSString *formatted = [NSString stringWithUTF8String:html];
+        if (plainText == nil || formatted == nil) {
+            return 0;
+        }
+        NSPasteboardItem *item = [[NSPasteboardItem alloc] init];
+        if (![item setString:plainText forType:NSPasteboardTypeString]) {
+            return 0;
+        }
+        if (formatted.length > 0 && ![item setString:formatted forType:NSPasteboardTypeHTML]) {
+            return 0;
+        }
+        NSPasteboard *pasteboard = [NSPasteboard generalPasteboard];
+        [pasteboard clearContents];
+        return [pasteboard writeObjects:@[item]];
+    }
+}
+
 int approve_linkedin_post(const char *name, const char *author, const char *visibility, const char *body) {
     @autoreleasepool {
         LAContext *auth = [[LAContext alloc] init];

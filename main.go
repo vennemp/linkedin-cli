@@ -33,6 +33,7 @@ func main() {
 func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	const usage = `Usage: linkedin-cli <command>
 
+  article    Prepare a LinkedIn article with inline images
   configure  Save LinkedIn app credentials in macOS Keychain
   login      Authorize your LinkedIn account in a browser
   me         Show the connected profile as JSON
@@ -46,6 +47,8 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 
 	client := newLinkedInClient()
 	switch args[0] {
+	case "article":
+		return article(ctx, args[1:], stdin, stdout, stderr)
 	case "configure":
 		return configure(args[1:], stdout, stderr)
 	case "login", "me", "logout":

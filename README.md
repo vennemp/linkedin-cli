@@ -36,6 +36,30 @@ The default audience is first-degree connections. Choose **Continue to Touch ID*
 
 The CLI uses LinkedIn’s [self-service sharing endpoint](https://learn.microsoft.com/en-us/linkedin/consumer/integrations/self-serve/share-on-linkedin). Its read operation is limited to the signed-in profile.
 
+## Prepare an article with inline images
+
+Create a Markdown file with a top-level heading for the title. Put each image on its own line with blank lines before and after it. Image paths are relative to the Markdown file unless you supply an absolute path.
+
+```markdown
+# Deploying the new scanner
+
+The first scan established a baseline.
+
+![Scanner dashboard after the first run](images/dashboard.png)
+
+## What changed
+
+The second scan confirmed the fix.
+```
+
+```sh
+./linkedin-cli article --file article.md
+```
+
+The command opens LinkedIn’s desktop article editor. In the terminal, press Enter to copy each part in order. Paste the title and formatted text into the editor. For each image, open **Media** at that point in the body, use **Command-Shift-G** in the file picker, and paste the copied file path. Place the cursor after the image before pasting the next section. Review the finished draft in LinkedIn and publish there when ready. The editor uses your browser session.
+
+To apply the same workflow to an open draft or article, open its editor in the browser and pass `--existing`.
+
 ```sh
 go test ./...
 ```
