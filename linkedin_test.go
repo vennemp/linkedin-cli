@@ -150,3 +150,32 @@ func TestPostReadsStdinWithoutChangingText(t *testing.T) {
 		t.Fatalf("incorrect post input: %q %s %v", body, visibility, err)
 	}
 }
+
+func TestLaunchAuthorizationOpensURLAndKeepsManualFallback(t *testing.T) {
+	const url = "https://www.linkedin.com/oauth/v2/authorization?client_id=test&state=state"
+	for _, tc := range []struct {
+		name    string
+		openErr error
+	}{
+		{name: "opened"},
+		{name: "failed", openErr: errors.New("browser unavailable")},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var output strings.Builder
+			opened := false
+			err := launchAuthorization(t.Context(), &output, url, func(_ context.Context, got string) error {
+				opened = true
+				if got != url {
+					t.Fatalf("opened %q, want %q", got, url)
+				}
+				return tc.openErr
+			})
+			if err != nil || !opened || !strings.Contains(output.String(), url) {
+				t.Fatalf("opened=%v, output=%q, err=%v", opened, output.String(), err)
+			}
+			if tc.openErr != nil && !strings.Contains(output.String(), "Could not launch the browser") {
+				t.Fatalf("missing fallback notice in %q", output.String())
+			}
+		})
+	}
+}

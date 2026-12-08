@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"os/exec"
 	"sync"
 	"time"
 )
@@ -73,7 +74,8 @@ func receiveCode(ctx context.Context, clientID string, output io.Writer) (string
 		"state":         {state},
 		"scope":         {"openid profile w_member_social"},
 	}
-	if _, err := fmt.Fprintln(output, "Open this link to authorize LinkedIn:\nhttps://www.linkedin.com/oauth/v2/authorization?"+query.Encode()); err != nil {
+	authorizationURL := "https://www.linkedin.com/oauth/v2/authorization?" + query.Encode()
+	if err := launchAuthorization(ctx, output, authorizationURL, openBrowser); err != nil {
 		return "", err
 	}
 	select {
@@ -84,4 +86,21 @@ func receiveCode(ctx context.Context, clientID string, output io.Writer) (string
 	case <-ctx.Done():
 		return "", fmt.Errorf("waiting for LinkedIn authorization: %w", ctx.Err())
 	}
+}
+
+func launchAuthorization(ctx context.Context, output io.Writer, authorizationURL string, open func(context.Context, string) error) error {
+	if _, err := fmt.Fprintln(output, "Opening LinkedIn in your default browser. You can also open this link manually.\n"+authorizationURL); err != nil {
+		return err
+	}
+	openCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	if err := open(openCtx, authorizationURL); err != nil {
+		_, writeErr := fmt.Fprintln(output, "Could not launch the browser. Open the link above to continue.")
+		return writeErr
+	}
+	return nil
+}
+
+func openBrowser(ctx context.Context, authorizationURL string) error {
+	return exec.CommandContext(ctx, "/usr/bin/open", authorizationURL).Run()
 }
