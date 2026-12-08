@@ -14,16 +14,13 @@ Install Go 1.24 or newer and the macOS Command Line Tools. Build with cgo so the
 
 ```sh
 CGO_ENABLED=1 go build -o linkedin-cli .
-export LINKEDIN_CLIENT_ID='your-app-client-id'
-printf 'LinkedIn client secret: '
-read -rs LINKEDIN_CLIENT_SECRET
-printf '\n'
-export LINKEDIN_CLIENT_SECRET
+./linkedin-cli configure --client-id your-app-client-id
 ./linkedin-cli login
-unset LINKEDIN_CLIENT_SECRET
 ```
 
-Open the URL shown by `login`, sign in, and authorize the app. Use `./linkedin-cli me` to check which profile is connected. Run `login` again when the token expires. `./linkedin-cli logout` removes the local session from Keychain.
+Enter your client secret at the hidden terminal prompt. `configure` saves both values in a local macOS Keychain profile. Run it again to replace them. Set both `LINKEDIN_CLIENT_ID` and `LINKEDIN_CLIENT_SECRET` if you need to override the saved profile for one login.
+
+Open the URL shown by `login`, sign in, and authorize the app. Use `./linkedin-cli me` to check which profile is connected. Run `login` again when the token expires. `./linkedin-cli logout` removes the local session from Keychain and keeps the app profile available for the next login.
 
 ## Preview and publish
 

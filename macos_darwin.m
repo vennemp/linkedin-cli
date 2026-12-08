@@ -77,17 +77,17 @@ int approve_linkedin_post(const char *name, const char *author, const char *visi
     }
 }
 
-static NSDictionary *sessionQuery(void) {
+static NSDictionary *credentialQuery(const char *account) {
     return @{
         (__bridge id)kSecClass: (__bridge id)kSecClassGenericPassword,
         (__bridge id)kSecAttrService: @"com.github.vennemp.linkedin-cli",
-        (__bridge id)kSecAttrAccount: @"linkedin-oauth-session"
+        (__bridge id)kSecAttrAccount: [NSString stringWithUTF8String:account]
     };
 }
 
-int write_linkedin_session(const void *data, size_t length) {
+int write_linkedin_credential(const char *account, const void *data, size_t length) {
     @autoreleasepool {
-        NSDictionary *query = sessionQuery();
+        NSDictionary *query = credentialQuery(account);
         NSData *value = [NSData dataWithBytes:data length:length];
         NSDictionary *updates = @{(__bridge id)kSecValueData: value};
         OSStatus status = SecItemUpdate((__bridge CFDictionaryRef)query, (__bridge CFDictionaryRef)updates);
@@ -100,9 +100,9 @@ int write_linkedin_session(const void *data, size_t length) {
     }
 }
 
-int read_linkedin_session(void **data_out, size_t *length_out) {
+int read_linkedin_credential(const char *account, void **data_out, size_t *length_out) {
     @autoreleasepool {
-        NSMutableDictionary *query = [sessionQuery() mutableCopy];
+        NSMutableDictionary *query = [credentialQuery(account) mutableCopy];
         query[(__bridge id)kSecReturnData] = @YES;
         query[(__bridge id)kSecMatchLimit] = (__bridge id)kSecMatchLimitOne;
 
@@ -126,9 +126,9 @@ int read_linkedin_session(void **data_out, size_t *length_out) {
     }
 }
 
-int delete_linkedin_session(void) {
+int delete_linkedin_credential(const char *account) {
     @autoreleasepool {
-        OSStatus status = SecItemDelete((__bridge CFDictionaryRef)sessionQuery());
+        OSStatus status = SecItemDelete((__bridge CFDictionaryRef)credentialQuery(account));
         return status == errSecItemNotFound ? errSecSuccess : status;
     }
 }

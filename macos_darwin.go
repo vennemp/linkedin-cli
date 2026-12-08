@@ -5,12 +5,13 @@ package main
 /*
 #cgo CFLAGS: -fobjc-arc
 #cgo LDFLAGS: -framework AppKit -framework LocalAuthentication -framework Security
+#include <readpassphrase.h>
 #include <stdlib.h>
 
 int approve_linkedin_post(const char *name, const char *author, const char *visibility, const char *body);
-int write_linkedin_session(const void *data, size_t length);
-int read_linkedin_session(void **data_out, size_t *length_out);
-int delete_linkedin_session(void);
+int write_linkedin_credential(const char *account, const void *data, size_t length);
+int read_linkedin_credential(const char *account, void **data_out, size_t *length_out);
+int delete_linkedin_credential(const char *account);
 */
 import "C"
 
@@ -52,32 +53,52 @@ func approvePost(p postPreview) error {
 	}
 }
 
-func writeCredential(data []byte) error {
-	buffer := C.CBytes(data)
-	defer C.free(buffer)
-	if status := C.write_linkedin_session(buffer, C.size_t(len(data))); status != 0 {
-		return fmt.Errorf("save LinkedIn session in macOS Keychain (OSStatus %d)", status)
+func promptClientSecret() (string, error) {
+	prompt := C.CString("LinkedIn client secret (input hidden): ")
+	defer C.free(unsafe.Pointer(prompt))
+	buffer := make([]byte, 4096)
+	defer clear(buffer)
+	if C.readpassphrase(prompt, (*C.char)(unsafe.Pointer(&buffer[0])), C.size_t(len(buffer)), C.RPP_REQUIRE_TTY) == nil {
+		return "", errors.New("could not read the client secret from the terminal")
+	}
+	secret := C.GoString((*C.char)(unsafe.Pointer(&buffer[0])))
+	if len(secret) >= len(buffer)-1 {
+		return "", errors.New("client secret is too long")
+	}
+	return secret, nil
+}
+
+func writeCredential(account string, data []byte) error {
+	key := C.CString(account)
+	defer C.free(unsafe.Pointer(key))
+	if status := C.write_linkedin_credential(key, unsafe.Pointer(&data[0]), C.size_t(len(data))); status != 0 {
+		return fmt.Errorf("save LinkedIn credential in macOS Keychain (OSStatus %d)", status)
 	}
 	return nil
 }
 
-func readCredential() ([]byte, error) {
+func readCredential(account string) ([]byte, error) {
+	key := C.CString(account)
+	defer C.free(unsafe.Pointer(key))
 	var data unsafe.Pointer
 	var length C.size_t
-	switch status := C.read_linkedin_session(&data, &length); status {
+	switch status := C.read_linkedin_credential(key, &data, &length); status {
 	case 0:
 		defer C.free(data)
+		defer clear(unsafe.Slice((*byte)(data), int(length)))
 		return C.GoBytes(data, C.int(length)), nil
 	case -25300: // errSecItemNotFound
-		return nil, errNoSession
+		return nil, errCredentialNotFound
 	default:
-		return nil, fmt.Errorf("read LinkedIn session from macOS Keychain (OSStatus %d)", status)
+		return nil, fmt.Errorf("read LinkedIn credential from macOS Keychain (OSStatus %d)", status)
 	}
 }
 
-func deleteCredential() error {
-	if status := C.delete_linkedin_session(); status != 0 {
-		return fmt.Errorf("remove LinkedIn session from macOS Keychain (OSStatus %d)", status)
+func deleteCredential(account string) error {
+	key := C.CString(account)
+	defer C.free(unsafe.Pointer(key))
+	if status := C.delete_linkedin_credential(key); status != 0 {
+		return fmt.Errorf("remove LinkedIn credential from macOS Keychain (OSStatus %d)", status)
 	}
 	return nil
 }
